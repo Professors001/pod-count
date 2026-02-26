@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #ffffff;
+  --surface: #f4f4f5; /* Light gray for inputs/cards */
+  --border: #e4e4e7;  /* Light border */
+  --text: #09090b;    /* Dark text */
+  --muted: #71717a;   /* Gray text */
+  
+  /* Accent colors - adjust to your preference */
+  --accent: #000000;  /* Black accent */
+  --accent2: #333333;
 }
 
 @theme inline {

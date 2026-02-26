@@ -1,65 +1,189 @@
-import Image from "next/image";
+'use client'
 
-export default function Home() {
+import { useState, useEffect, useRef } from 'react'
+import Nav from '@/components/Nav'
+
+function toLocalDate(d: Date = new Date()): string {
+  return d.toISOString().slice(0, 10)
+}
+
+interface CountResponse {
+  count: number
+  date: string
+}
+
+export default function TodayPage() {
+  const [date,    setDate]    = useState<string>(toLocalDate())
+  const [count,   setCount]   = useState<number | null>(null)
+  const [loading, setLoading] = useState<boolean>(true)
+  const [animKey, setAnimKey] = useState<number>(0)
+  const [btnAnim, setBtnAnim] = useState<'plus' | 'minus' | null>(null)
+
+  useEffect(() => {
+    setLoading(true)
+    fetch(`/api/count?date=${date}`)
+      .then((r) => r.json() as Promise<CountResponse>)
+      .then((d) => { setCount(d.count ?? 0); setLoading(false) })
+      .catch(() => { setCount(0); setLoading(false) })
+  }, [date])
+
+  async function adjust(delta: number): Promise<void> {
+    const next = Math.max(0, Math.min(20000, (count ?? 0) + delta))
+    setAnimKey((k) => k + 1)
+    setBtnAnim(delta > 0 ? 'plus' : 'minus')
+    setTimeout(() => setBtnAnim(null), 400)
+    setCount(next)
+    await fetch('/api/count', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date, count: next }),
+    })
+  }
+
+  const displayNum = count ?? 0
+  const pct = Math.min(1, displayNum / 20000)
+
+  const btnStyle = (delta: number): React.CSSProperties => {
+    const isPlus = delta > 0
+    const isMain = Math.abs(delta) === 1
+    return {
+      width:      isMain ? '72px' : '56px',
+      height:     isMain ? '72px' : '56px',
+      borderRadius: isMain ? '50%' : '12px',
+      border:     isMain ? 'none' : '1px solid var(--border)',
+      background: isMain ? (isPlus ? 'var(--accent)' : 'var(--surface)') : 'transparent',
+      color:      isMain ? (isPlus ? '#ffffff' : 'var(--text)') : 'var(--muted)',
+      fontSize:   isMain ? '22px' : '13px',
+      fontFamily: 'var(--font-mono)',
+      fontWeight: isMain ? 500 : 400,
+      cursor:     'pointer',
+      transition: 'transform 0.1s, opacity 0.2s',
+      letterSpacing: '-0.02em',
+    }
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
+      <Nav />
+
+      <main style={{
+        flex: 1, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+        padding: '40px 24px', gap: '40px',
+      }}>
+
+        {/* Date picker */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }} className="fade-in">
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            style={{
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
+              color: 'var(--text)',
+              borderRadius: '8px',
+              padding: '10px 16px',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '14px',
+              cursor: 'pointer',
+              outline: 'none',
+            }}
+          />
+          <button
+            onClick={() => setDate(toLocalDate())}
+            style={{
+              background: 'transparent',
+              border: '1px solid var(--border)',
+              color: 'var(--muted)',
+              borderRadius: '8px',
+              padding: '10px 14px',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '11px',
+              letterSpacing: '0.1em',
+              cursor: 'pointer',
+            }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            TODAY
+          </button>
         </div>
+
+        {/* Big counter */}
+        <div className="fade-in" style={{ animationDelay: '0.1s', textAlign: 'center' }}>
+          <div style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: 'clamp(72px, 18vw, 160px)',
+            fontWeight: 300,
+            letterSpacing: '-0.04em',
+            lineHeight: 1,
+            color: loading ? 'var(--border)' : 'var(--text)',
+            transition: 'color 0.3s',
+            minWidth: '5ch',
+          }}>
+            <span key={animKey} className={animKey > 0 ? 'count-animate' : ''}>
+              {loading ? '—' : displayNum.toLocaleString()}
+            </span>
+          </div>
+          <div style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: '11px',
+            letterSpacing: '0.2em',
+            color: 'var(--muted)',
+            marginTop: '12px',
+          }}>
+            / 20,000
+          </div>
+        </div>
+
+        {/* Progress bar */}
+        <div className="fade-in" style={{
+          animationDelay: '0.15s',
+          width: '100%', maxWidth: '400px',
+          height: '3px', background: 'var(--border)',
+          borderRadius: '99px', overflow: 'hidden',
+        }}>
+          <div style={{
+            height: '100%',
+            width: `${pct * 100}%`,
+            background: pct > 0.8 ? 'var(--accent2)' : 'var(--accent)',
+            borderRadius: '99px',
+            transition: 'width 0.3s ease, background 0.3s',
+          }} />
+        </div>
+
+        {/* +/- buttons */}
+        <div className="fade-in" style={{ animationDelay: '0.2s', display: 'flex', gap: '16px', alignItems: 'center' }}>
+          {([-1, +1] as const).map((delta) => {
+            const isPlus = delta > 0
+            const isMain = Math.abs(delta) === 1
+            const isActive = btnAnim === (isPlus ? 'plus' : 'minus') && isMain
+            return (
+              <button
+                key={delta}
+                onClick={() => adjust(delta)}
+                disabled={loading}
+                className={isActive ? 'btn-pulse' : ''}
+                style={btnStyle(delta)}
+                onMouseDown={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = 'scale(0.94)' }}
+                onMouseUp={(e)   => { (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)' }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)' }}
+              >
+                {delta > 0 ? `+${delta}` : delta}
+              </button>
+            )
+          })}
+        </div>
+
+        <p className="fade-in" style={{
+          animationDelay: '0.25s',
+          fontFamily: 'var(--font-mono)',
+          fontSize: '11px',
+          color: 'var(--muted)',
+          letterSpacing: '0.1em',
+        }}>
+          RANGE: 0 – 20,000
+        </p>
       </main>
     </div>
-  );
+  )
 }
